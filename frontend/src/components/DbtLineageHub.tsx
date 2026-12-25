@@ -39,17 +39,12 @@ export function DbtLineageHub({ lineage, artifacts }: Props) {
     <div className="space-y-6">
       {/* Verified Multi-Engine Proof (Databricks + ADF + Airflow + DuckDB) */}
       <div className="card-editorial p-5 space-y-4 bg-white">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-bold">
-              Verified Multi-Engine Runs — Databricks, ADF, Airflow &amp; DuckDB
-            </h2>
-            <p className="text-xs text-charcoal/70 mt-0.5">
-              Same SQL &amp; Delta contracts executed across cloud &amp; local engines. Interactive Chaos/SCD2 buttons use DuckDB + delta-rs (~3s vs ~121s on Serverless SQL) so reviewers get instant clicks with zero exposed cloud tokens.
-            </p>
-          </div>
-          <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-charcoal text-limepop border border-charcoal shrink-0">
-            DATABRICKS VERIFIED ✓
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold">
+            Stack Runs — Databricks, ADF &amp; Airflow
+          </h2>
+          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sand text-charcoal/80 border border-charcoal/25 shrink-0">
+            Interactive UI: DuckDB + delta-rs
           </span>
         </div>
 
@@ -223,7 +218,7 @@ export function DbtLineageHub({ lineage, artifacts }: Props) {
           <div>
             <h2 className="font-display text-lg font-bold">Full Stack Code Explorer (ADF + Databricks + dbt + Airflow)</h2>
             <p className="text-xs text-charcoal/65">
-              Real files directly from the repository — PySpark Databricks notebooks, deployed ADF pipeline JSON, cross-DB dbt SQL macros, and the verified Airflow DAG.
+              Live repository files: PySpark notebooks, ADF pipeline, cross-DB dbt macros, and Airflow DAG.
             </p>
           </div>
           <button onClick={copyCode} className="btn-pop bg-sand text-xs py-1.5 px-3">

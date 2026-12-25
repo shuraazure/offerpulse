@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ShoppingBag, TrendingDown, ShieldAlert, GitBranch, Info, Timer } from "lucide-react";
+import { Activity, ShoppingBag, TrendingDown, ShieldAlert, GitBranch, Timer } from "lucide-react";
 import { api } from "./api";
 import type { LineageResponse, Offer, OverviewResponse, Product, StackArtifact, TimingResponse, WatchdogResponse } from "./types";
 import { ElasticityCommand } from "./components/ElasticityCommand";
@@ -202,44 +202,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Transparent synthetic data strip */}
-      <div className="bg-periwinkle/30 border-b border-charcoal/15">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-1.5 flex items-start md:items-center gap-2 text-[11px] text-charcoal/80">
-          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 md:mt-0" />
-          <span>
-            <strong>Synthetic Demo Data:</strong> Modeled on Indian D2C textured-haircare unit economics (independent portfolio project — not affiliated with Moxie Beauty). Hidden customer segments let OfferPulse benchmark uplift &amp; bandit convergence against ground truth.
-          </span>
-        </div>
-      </div>
-
-      {/* Multi-engine cloud verification strip (visible on every tab!) */}
-      <div className="bg-white/90 border-b border-charcoal/15">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-[10.5px] font-mono">
-          <button
-            onClick={() => setTab("lineage")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-charcoal text-limepop border border-charcoal hover:opacity-90 transition"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-limepop" />
-            <strong>DATABRICKS FREE EDITION</strong>: offerpulse_dev · dbt 55/55 PASS (121.6s)
-          </button>
-          <button
-            onClick={() => setTab("lineage")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-periwinkle/35 text-charcoal border border-charcoal/30 hover:border-charcoal transition"
-          >
-            <strong>ADF + ADLS Gen2</strong>: adf-offerpulse-2026 · stofferpulse2026
-          </button>
-          <button
-            onClick={() => setTab("lineage")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-mint text-sage border border-sage/60 hover:border-sage transition"
-          >
-            <strong>AIRFLOW</strong>: offerpulse_e2e_dag · 7/7 GREEN
-          </button>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sand text-charcoal border border-charcoal/25">
-            <strong>LIVE SANDBOX</strong>: DuckDB + delta-rs (36/36 tests · instant clicks)
-          </span>
-        </div>
-      </div>
-
       {/* Main Content */}
       <main className="max-w-7xl w-full mx-auto px-4 md:px-6 py-6 flex-1">
         {toast && (
@@ -282,9 +244,9 @@ export default function App() {
       </main>
 
       <footer className="border-t border-charcoal/15 bg-white/70">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-charcoal/65">
-          <span>OfferPulse • ADF + Databricks Free Edition (55/55 PASS) + dual-target dbt + Airflow (7/7 GREEN)</span>
-          <span>Live Interactive Sandbox: FastAPI + delta-rs + DuckDB + dbt-core + React</span>
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-charcoal/60">
+          <span>OfferPulse • ADF · Databricks · dbt · Airflow · DuckDB + delta-rs</span>
+          <span>Synthetic dataset · Independent portfolio project</span>
         </div>
       </footer>
     </div>
