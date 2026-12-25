@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: "Textured haircare SKU catalog including late-arriving inferred placeholder SKUs."
+    columns:
+      - name: sku
+        tests: [unique, not_null]
+      - name: mrp_inr
+        tests: [not_null]
+
+  - name: dim_creator_code
+    description: "Influencer promo codes, hook style, and commission tiers."
+    columns:
+      - name: creator_code
+        tests: [unique, not_null]
+
+  - name: dim_customer
+    description: "Customer dimension with first/last seen timestamps and coupon-hunting flag."
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+
+  - name: fct_sessions
+    description: "Sessionized storefront exposures joined point-in-time to cleaned SCD2 offer versions."
+    columns:
+      - name: session_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: offer_id
+        tests: [not_null]
+      - name: hesitation_bucket
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['no_hover', 'instant_lt3s', 'comparing_3_10s', 'hesitating_gt10s']
+      - name: context_bucket
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['returning', 'new_instant', 'new_comparing', 'new_hesitating']
+
+  - name: fct_orders_net_margin
+    description: "Incremental merge order fact table (7-day rolling lookback + late RTO updates) with GST stripping, prepaid RTO PG fee, and policy breach flags preserved for Finance P&L."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: payment_mode
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['prepaid', 'cod']
+      - name: rto_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'rto', 'pending']
+      - name: net_contribution_margin_inr
+        tests: [not_null]
+      - name: gst_liability_inr
+        tests: [not_null]
+
+  - name: mart_bandit_training_set
+    description: "Reward-maturity-gated training rows (excludes pending COD <120h & policy breaches)."
+    columns:
+      - name: session_id
+        tests: [unique, not_null]
+
+  - name: mart_offer_elasticity
+    description: "Oracle benchmark elasticity mart (`segment_truth` grain, maturity-gated)."
+    columns:
+      - name: segment_truth
+        tests: [not_null]
+      - name: offer_id
+        tests: [not_null]
+      - name: impressions
+        tests: [not_null]
+
+  - name: mart_contextual_bandit_stats
+    description: "Production-deployable contextual bandit stats keyed strictly on observable pre-checkout features (zero segment_truth leakage)."
+    columns:
+      - name: context_bucket
+        tests: [not_null]
+      - name: offer_id
+        tests: [not_null]
+
+  - name: mart_offer_timing
+    description: "Offer x Converted timing latency mart computing p50 & p90 hover dwell, hover-to-bag, bag-to-checkout, and hover-to-order durations."
+    columns:
+      - name: offer_id
+        tests: [not_null]
+      - name: sessions
+        tests: [not_null]
+      - name: p50_hover_dwell_sec
+        tests: [not_null]
+
+  - name: mart_ops_anomalies
+    description: "Real purchase orders flagged for policy breaches (>30% stacked coupons or unknown SKU) routed to Finance/Ops alerting."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]

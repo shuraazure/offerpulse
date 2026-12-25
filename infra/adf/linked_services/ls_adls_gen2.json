@@ -1,0 +1,12 @@
+{
+  "name": "ls_adls_gen2_offerpulse",
+  "type": "Microsoft.DataFactory/factories/linkedservices",
+  "properties": {
+    "description": "ADLS Gen2 Bronze/Landing storage for multi-channel D2C feeds (Managed Identity auth).",
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://<storage-account>.dfs.core.windows.net/"
+    },
+    "annotations": ["offerpulse", "lakehouse", "template-only"]
+  }
+}

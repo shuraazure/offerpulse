@@ -1,0 +1,30 @@
+[
+  {
+    "channelName": "d2c_clickstream",
+    "sourceFolder": "shopify_web/events",
+    "filePattern": "events_*.jsonl",
+    "loadMode": "incremental",
+    "slaMinutes": 15
+  },
+  {
+    "channelName": "courier_rto_webhooks",
+    "sourceFolder": "shiprocket/rto_updates",
+    "filePattern": "rto_*.jsonl",
+    "loadMode": "incremental_merge",
+    "slaMinutes": 60
+  },
+  {
+    "channelName": "marketplace_settlements",
+    "sourceFolder": "amazon_blinkit/settlements",
+    "filePattern": "settlement_*.json",
+    "loadMode": "daily_batch",
+    "slaMinutes": 1440
+  },
+  {
+    "channelName": "promo_catalog_sheet",
+    "sourceFolder": "merchandising/offers",
+    "filePattern": "offers_snapshot_*.json",
+    "loadMode": "scd2_snapshot",
+    "slaMinutes": 60
+  }
+]

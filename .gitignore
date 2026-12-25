@@ -1,0 +1,39 @@
+# Python / virtualenv
+.venv/
+.venv-dbx/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Data / generated lakehouse artifacts (regenerated deterministically on boot)
+data/
+data_airflow/
+*.duckdb
+*.duckdb.wal
+dbt_offerpulse/target/
+dbt_offerpulse/dbt_packages/
+dbt_offerpulse/logs/
+dbt_offerpulse/profiles.yml
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+.env
+.env.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local job-application drafts (keep private, never commit to public repo!)
+APPLICATION_KIT.md
+
+# Local recordings & duplicate manual exports (exceeds GitHub 100MB limit)
+videos/
+sys diagram/
+full system.excalidraw
+docs/arch/Layer 01*.png
+*.tsbuildinfo

@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: offerpulse_raw
+    schema: "{{ env_var('OFFERPULSE_RAW_SCHEMA', 'raw') }}"
+    description: "Cleaned Silver Delta tables + reference catalogs materialized from Bronze ingestion."
+    tables:
+      - name: raw_events
+        description: "Idempotent deduplicated D2C clickstream & checkout events (from Silver Delta)."
+      - name: raw_orders
+        description: "Order header events extracted from clean purchase payloads."
+      - name: raw_rto_updates
+        description: "Late-arriving courier delivery / COD RTO webhook events (2-5 day lag)."
+      - name: raw_offers
+        description: "Mutable merchandising offer catalog tracked via SCD Type 2 snapshot."
+      - name: raw_products
+        description: "Textured haircare SKU catalog with MRP & unit COGS."
+      - name: raw_creators
+        description: "Influencer promo codes, content hook style, and commission tiers."
+      - name: raw_dlq
+        description: "Quarantined schema-drift, bot, invalid-amount, and coupon-stack exploits."

@@ -1,0 +1,28 @@
+{
+  "name": "ds_bronze_sink",
+  "type": "Microsoft.DataFactory/factories/datasets",
+  "properties": {
+    "description": "Parameterized ADLS Gen2 Bronze landing zone partitioned by source_channel and ingestion_date.",
+    "linkedServiceName": {
+      "referenceName": "ls_adls_gen2_offerpulse",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "container": { "type": "string" },
+      "sourceChannel": { "type": "string" },
+      "ingestionDate": { "type": "string" }
+    },
+    "type": "Parquet",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": { "value": "@dataset().container", "type": "Expression" },
+        "folderPath": {
+          "value": "@concat('bronze/', dataset().sourceChannel, '/ingest_date=', dataset().ingestionDate)",
+          "type": "Expression"
+        }
+      },
+      "compressionCodec": "snappy"
+    }
+  }
+}

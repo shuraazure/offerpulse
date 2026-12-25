@@ -1,0 +1,37 @@
+bundle:
+  name: offerpulse
+
+variables:
+  catalog:
+    description: Unity Catalog name in Databricks Free Edition
+    default: offerpulse_dev
+  raw_volume:
+    description: Unity Catalog Volume holding landing JSON/CSV files
+    default: /Volumes/offerpulse_dev/landing/events
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      # Fill in your Databricks Free Edition URL before running `databricks bundle deploy`
+      host: https://your-workspace.cloud.databricks.com
+
+resources:
+  jobs:
+    offerpulse_lakehouse_job:
+      name: offerpulse_bronze_to_silver
+      tasks:
+        - task_key: bronze_ingest_dlq
+          notebook_task:
+            notebook_path: ./01_bronze_ingest_dlq.py
+            base_parameters:
+              catalog: ${var.catalog}
+              raw_volume: ${var.raw_volume}
+        - task_key: silver_sessionize_merge
+          depends_on:
+            - task_key: bronze_ingest_dlq
+          notebook_task:
+            notebook_path: ./02_silver_sessionize_merge.py
+            base_parameters:
+              catalog: ${var.catalog}

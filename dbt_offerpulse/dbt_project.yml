@@ -1,0 +1,38 @@
+name: "offerpulse"
+version: "1.0.0"
+config-version: 2
+
+profile: "offerpulse"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  offerpulse:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+vars:
+  forward_shipping_inr: 68.0
+  cod_handling_fee_inr: 32.0
+  prepaid_pg_fee_rate: 0.02
+  rto_reverse_shipping_inr: 78.0
+  rto_damage_writeoff_inr: 28.0
+  free_shipping_threshold_inr: 699.0
+  customer_shipping_charge_inr: 59.0
+  gst_divisor: 1.18
+  max_allowed_discount_pct: 0.30
+  reward_maturity_hours: 120
+  session_timeout_minutes: 30

@@ -1,0 +1,226 @@
+{
+  "name": "pl_metadata_driven_d2c_ingest",
+  "type": "Microsoft.DataFactory/factories/pipelines",
+  "properties": {
+    "description": "Metadata-driven ADF pipeline (Lookup -> parallel ForEach Copy with wildcardFileName -> conditional Key Vault + Databricks Jobs REST API trigger).",
+    "parameters": {
+      "runDate": {
+        "type": "string",
+        "defaultValue": "2026-12-24"
+      },
+      "bronzeContainer": {
+        "type": "string",
+        "defaultValue": "offerpulse-lakehouse"
+      },
+      "databricksHost": {
+        "type": "string",
+        "defaultValue": "dbc-5ea31840-899d.cloud.databricks.com"
+      },
+      "databricksJobId": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "keyVaultUrl": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
+    "activities": [
+      {
+        "name": "Lookup_Channel_Metadata",
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "JsonSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": false
+            },
+            "formatSettings": {
+              "type": "JsonReadSettings"
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_raw_channel_source",
+            "type": "DatasetReference",
+            "parameters": {
+              "container": "config",
+              "folderPath": "offerpulse",
+              "fileName": "config_sample_metadata.json"
+            }
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "ForEach_D2C_Feed",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Channel_Metadata",
+            "dependencyConditions": ["Succeeded"]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Lookup_Channel_Metadata').output.value",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "Copy_Feed_To_Bronze_Parquet",
+              "type": "Copy",
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 30
+              },
+              "typeProperties": {
+                "source": {
+                  "type": "JsonSource",
+                  "storeSettings": {
+                    "type": "AzureBlobFSReadSettings",
+                    "recursive": false,
+                    "wildcardFolderPath": {
+                      "value": "@item().sourceFolder",
+                      "type": "Expression"
+                    },
+                    "wildcardFileName": {
+                      "value": "@item().filePattern",
+                      "type": "Expression"
+                    }
+                  },
+                  "formatSettings": {
+                    "type": "JsonReadSettings"
+                  }
+                },
+                "sink": {
+                  "type": "ParquetSink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  },
+                  "formatSettings": {
+                    "type": "ParquetWriteSettings"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_raw_channel_source",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "container": "landing",
+                    "folderPath": {
+                      "value": "@item().sourceFolder",
+                      "type": "Expression"
+                    },
+                    "fileName": {
+                      "value": "@item().filePattern",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_bronze_sink",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "container": {
+                      "value": "@pipeline().parameters.bronzeContainer",
+                      "type": "Expression"
+                    },
+                    "sourceChannel": {
+                      "value": "@item().channelName",
+                      "type": "Expression"
+                    },
+                    "ingestionDate": {
+                      "value": "@pipeline().parameters.runDate",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "If_Trigger_Databricks_Job",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "ForEach_D2C_Feed",
+            "dependencyConditions": ["Succeeded"]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@and(not(empty(pipeline().parameters.databricksJobId)), not(empty(pipeline().parameters.keyVaultUrl)))",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Get_Databricks_PAT_From_KeyVault",
+              "type": "WebActivity",
+              "policy": {
+                "timeout": "0.00:02:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 15,
+                "secureOutput": true
+              },
+              "typeProperties": {
+                "method": "GET",
+                "url": {
+                  "value": "@concat(pipeline().parameters.keyVaultUrl, '/secrets/databricks-pat?api-version=7.4')",
+                  "type": "Expression"
+                },
+                "authentication": {
+                  "type": "MSI",
+                  "resource": "https://vault.azure.net"
+                }
+              }
+            },
+            {
+              "name": "Trigger_Databricks_Jobs_API",
+              "type": "WebActivity",
+              "dependsOn": [
+                {
+                  "activity": "Get_Databricks_PAT_From_KeyVault",
+                  "dependencyConditions": ["Succeeded"]
+                }
+              ],
+              "policy": {
+                "timeout": "0.00:05:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 30,
+                "secureInput": true
+              },
+              "typeProperties": {
+                "method": "POST",
+                "url": {
+                  "value": "@concat('https://', pipeline().parameters.databricksHost, '/api/2.1/jobs/run-now')",
+                  "type": "Expression"
+                },
+                "headers": {
+                  "Content-Type": "application/json",
+                  "Authorization": {
+                    "value": "@concat('Bearer ', activity('Get_Databricks_PAT_From_KeyVault').output.value)",
+                    "type": "Expression"
+                  }
+                },
+                "body": {
+                  "value": "@json(concat('{\"job_id\":', pipeline().parameters.databricksJobId, '}'))",
+                  "type": "Expression"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

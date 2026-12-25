@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: offerpulse
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: DBT_SEND_ANONYMOUS_USAGE_STATS
+        value: "false"

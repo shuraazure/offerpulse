@@ -1,0 +1,10 @@
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+duckdb>=1.1.0,<2.0.0
+pyarrow>=17.0.0,<21.0.0
+deltalake>=0.21.0,<1.0.0
+numpy>=1.26.0,<3.0.0
+dbt-core>=1.8.0,<2.0.0
+dbt-duckdb>=1.8.0,<2.0.0
+python-dateutil>=2.9.0

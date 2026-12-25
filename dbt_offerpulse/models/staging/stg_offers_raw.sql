@@ -1,0 +1,22 @@
+select
+    offer_id,
+    offer_code,
+    label,
+    badge,
+    mechanic,
+    cast(discount_pct as double) as discount_pct,
+    cast(flat_off_inr as double) as flat_off_inr,
+    cast(min_cart_inr as double) as min_cart_inr,
+    free_gift_sku,
+    cast(free_gift_cogs_inr as double) as free_gift_cogs_inr,
+    cast(free_gift_mrp_inr as double) as free_gift_mrp_inr,
+    cast(bundle_n_buy as integer) as bundle_n_buy,
+    cast(bundle_n_free as integer) as bundle_n_free,
+    creator_code,
+    cast(commission_rate as double) as commission_rate,
+    coalesce(is_active, true) as is_active,
+    cast(version as integer) as version,
+    cast(updated_at as timestamp) as updated_at,
+    updated_by,
+    change_reason
+from {{ source('offerpulse_raw', 'raw_offers') }}

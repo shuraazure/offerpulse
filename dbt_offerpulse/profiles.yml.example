@@ -1,0 +1,21 @@
+# Copy to ~/.dbt/profiles.yml (or pass --profiles-dir) when running manually.
+# Supports BOTH local/live DuckDB AND Databricks Free Edition Serverless SQL Warehouse!
+
+offerpulse:
+  target: duckdb
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "../data/offerpulse.duckdb"
+      threads: 4
+      schema: main
+
+    databricks:
+      type: databricks
+      method: token
+      catalog: "{{ env_var('DATABRICKS_CATALOG', 'offerpulse_dev') }}"
+      schema: "{{ env_var('DATABRICKS_SCHEMA', 'gold') }}"
+      host: "{{ env_var('DATABRICKS_HOST') }}"           # e.g. dbc-xxxx.cloud.databricks.com
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}" # Serverless Starter Warehouse HTTP path
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"         # PAT from Settings -> Developer -> Access Tokens
+      threads: 4

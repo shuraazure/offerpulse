@@ -1,0 +1,14 @@
+{
+  "name": "ls_databricks_offerpulse",
+  "type": "Microsoft.DataFactory/factories/linkedservices",
+  "properties": {
+    "description": "Azure Databricks linked service (use ONLY if running Azure Databricks). If using Databricks Free Edition (login.databricks.com), trigger your job via an ADF Web Activity calling POST https://<workspace-host>/api/2.1/jobs/run-now with Bearer token from Azure Key Vault.",
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://adb-<workspace-id>.<region>.azuredatabricks.net",
+      "authentication": "MSI",
+      "existingClusterId": "<your-cluster-id>"
+    },
+    "annotations": ["offerpulse", "azure-databricks"]
+  }
+}
