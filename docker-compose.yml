@@ -37,6 +37,7 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
       AIRFLOW_CONN_FS_DEFAULT: "fs:///?__extra__=%7B%22path%22%3A%22%2F%22%7D"
       OFFERPULSE_HOME: /opt/airflow/offerpulse
       OFFERPULSE_DATA_DIR: /opt/airflow/offerpulse_data

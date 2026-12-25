@@ -1,6 +1,7 @@
 # OfferPulse — D2C Discount Elasticity, True Net Margin & Promo Watchdog
 
 > **Stop optimizing promos for vanity CVR. Optimize for real rupee contribution margin.**
+> **Live App:** [offerpulse.onrender.com](https://offerpulse.onrender.com/) · **CI:** [GitHub Actions](https://github.com/shuraazure/offerpulse/actions) · **System Design:** [OFFERPULSE_SYSTEM_DESIGN.md](OFFERPULSE_SYSTEM_DESIGN.md)
 
 An end-to-end marketing data engineering platform built for Indian D2C haircare unit economics (**flat % off vs ₹200 off vs Free Mini gift vs B2G1 vs Creator 25% code**). Designed around **ADF + Databricks (PySpark + Delta Lake) + dbt (dual-target) + Apache Airflow**, with a live zero-cost interactive **React + FastAPI + DuckDB/Delta** web console where reviewers can shop, trigger chaos events, mutate SCD Type 2 offers, and inspect dbt lineage in real time.
 
@@ -14,7 +15,7 @@ An end-to-end marketing data engineering platform built for Indian D2C haircare 
 flowchart LR
     subgraph Ingest["Ingestion"]
         A["Storefront Lab & Traffic Simulator<br/>(Live Demo Mode)"]
-        B["ADF Metadata-Driven Templates<br/>(infra/adf/ — Azure Ready)"]
+        B["ADF + Event Grid (adf-offerpulse-2026)<br/>+ Opt-in REST Hooks (cloud_sync.py)"]
     end
 
     subgraph Lake["Medallion Lakehouse (Delta Lake)"]
@@ -32,8 +33,8 @@ flowchart LR
     end
 
     subgraph Serve["Decisioning & OS Console"]
-        K["Thompson Sampling Router<br/>(10% Holdout Floor)"]
-        L["FastAPI + React/Tailwind UI<br/>(Storefront · Margin · DLQ · Lineage)"]
+        K["Two-Stage Bandit Router<br/>(120h Cohort Gate · 10% Holdout)"]
+        L["FastAPI + React/Tailwind UI<br/>(5 Tabs: Elasticity · Storefront · Timing · Margin · DLQ/SCD2)"]
     end
 
     A --> C
@@ -54,7 +55,7 @@ flowchart LR
 4. **Technical DLQ vs. Policy Anomalies & SCD Type 2 Watchdog** — Structurally invalid events & `<50ms` bot scrapers hit `bronze.dlq`; real `>30%` stacked-coupon & unknown-SKU orders stay **in Finance P&L** flagged to `mart_ops_anomalies` and excluded from bandit training. Native **`delta-rs` `DeltaTable.merge()`** eliminates O(N) Python RAM dedup; `strategy='check'` SCD2 + `1970-01-01` clamp + cart-lock PIT anchor keep attribution rock-solid.
 
 ### Cross-Platform Commands
-See [Makefile](Makefile) (`make install`, `make dev`, `make test`, `make lint`, `make build`, `make up-airflow`, `make diagrams`). `ruff`: 0 errors · `pytest`: 14/14 passing · `dbt build`: **36/36 tests passing on DuckDB** (full load & incremental merge) and **`55/55 PASS` (18 models, 1 SCD2 snapshot, 36 tests) verified on Databricks Free Edition Unity Catalog**!
+See [Makefile](Makefile) (`make install`, `make dev`, `make test`, `make lint`, `make build`, `make up-airflow`, `make diagrams`). `ruff`: 0 errors · `pytest`: **16/16 passing** · `dbt build`: **36/36 tests passing on DuckDB** (full load & incremental merge) and **`55/55 PASS` (18 models, 1 SCD2 snapshot, 36 tests) verified on Databricks Free Edition Unity Catalog** · **Airflow:** `12/12` DAG runs green (incl. REST auto-triggered runs)!
 
 ---
 
@@ -62,11 +63,11 @@ See [Makefile](Makefile) (`make install`, `make dev`, `make test`, `make lint`, 
 
 | Layer | Live Public Demo (`\$0`, always clickable) | Full Stack Artifacts (Included in Repo) |
 |---|---|---|
-| **Ingestion** | Live FastAPI storefront & simulator | `infra/adf/` parameterized metadata-driven ADF pipeline deployed & tested on Azure (`adf-offerpulse-2026` + ADLS Gen2 `stofferpulse2026`) |
+| **Ingestion** | Live FastAPI storefront & simulator (`cloud_sync.py` opt-in REST disabled on Render) | `infra/adf/` metadata-driven ADF pipeline deployed & Event-Grid triggered on Azure (`adf-offerpulse-2026` + ADLS Gen2 `stofferpulse2026`) |
 | **Lakehouse (Bronze → Silver)** | Python + **`deltalake`** (real `_delta_log/` ACID tables) | `databricks/01_bronze_ingest_dlq.py`, `02_silver_sessionize_merge.py`, `databricks.yml` (run & verified on Databricks Free Edition Unity Catalog `offerpulse_dev`) |
 | **Warehouse & SQL** | **DuckDB** embedded OLAP | **Databricks Free Edition** Serverless SQL Warehouse + Unity Catalog (`dbt build --target databricks`: **`55/55 PASS`**) |
 | **Transforms, SCD2 & Tests** | **`dbt-core` + `dbt-duckdb`** (`snapshot` / `run` / `test`) | Same SQL models run via `dbt-databricks` using `macros/cross_db.sql` |
-| **Orchestration** | In-app pipeline trigger buttons & run log | `airflow/dags/offerpulse_e2e_dag.py` (`docker compose --profile airflow up`) |
+| **Orchestration** | In-app pipeline triggers & `raw.pipeline_runs` | `airflow/dags/offerpulse_e2e_dag.py` (`docker compose --profile airflow up`, REST API auto-trigger enabled, **`12/12` green runs**) |
 | **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) | `ruff` + `pytest` + `dbt build` + `npm run build` |
 
 ---
@@ -93,7 +94,7 @@ uvicorn offerpulse.api:app --reload --port 8000
 ### Run Tests & Verify Full Pipeline
 ```bash
 pytest -v
-ruff check offerpulse tests
+ruff check offerpulse tests scripts airflow
 ```
 
 ### Run With Apache Airflow (Docker)
@@ -112,8 +113,9 @@ Follow the 5-step guide in [databricks/03_run_dbt_databricks_guide.md](databrick
 
 | Current Demo Choice | At 100× Production Scale |
 |---|---|
-| Direct FastAPI batch ingest | Kafka / Azure Event Hubs + Databricks Auto Loader (`cloudFiles`) |
-| Local Delta Lake (`delta-rs`) | ADLS Gen2 / S3 + Unity Catalog Managed Delta Tables |
-| DuckDB serving | Databricks SQL Warehouse / Snowflake / ClickHouse |
-| Hourly Airflow Docker | Managed Airflow / Astronomer / Databricks Workflows |
-| Batch Normal-posterior bandit | Online Redis feature store + contextual LinUCB / Thompson API |
+| FastAPI ingest (+ opt-in REST push to ADLS/Databricks/Airflow) | Kafka / Azure Event Hubs + Databricks Auto Loader (`cloudFiles`) |
+| Local Delta Lake (`delta-rs` native `MERGE`) | ADLS Gen2 / S3 + Unity Catalog Managed Delta Tables |
+| DuckDB serving (instant interactive sandbox) | Databricks SQL Warehouse / ClickHouse (BI) + Redis / Postgres (sub-50ms storefront serving) |
+| Hourly Airflow Docker (`LocalExecutor`) | Managed Airflow (MWAA / Astronomer) / Databricks Workflows |
+| Batch two-stage Beta-Binomial × Normal bandit (`120h` cohort gate) | Online feature store (Redis / Feast) + real-time contextual LinUCB / Two-Stage Thompson API (w/ delayed-RTO imputation) |
+| Batched checkout timing `POST` | `navigator.sendBeacon` + CDN collector + WAF |

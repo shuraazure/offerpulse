@@ -4,7 +4,7 @@ This guide walks you through **actually deploying `OfferPulse`'s metadata-driven
 
 > **Important Gotcha (saves ~30 min!):**
 > - **If you use Azure Databricks** (inside your Azure subscription / \$200 free trial): ADF's native `DatabricksNotebook` activity works directly with `ls_databricks_offerpulse.json`.
-> - **If you use Databricks Free Edition (`login.databricks.com`, serverless):** ADF's native `AzureDatabricks` linked service won't connect because Free Edition isn't hosted inside Azure. Instead, replace the last activity (`Trigger_Databricks_Bronze_Silver`) with an **ADF `Web` Activity** calling Databricks Jobs REST API:
+> - **If you use Databricks Free Edition (`login.databricks.com`, serverless):** ADF's native `AzureDatabricks` linked service won't connect because Free Edition isn't hosted inside Azure. Instead, our pipeline's `If_Trigger_Databricks_Job` uses an **ADF `Web` Activity** calling Databricks Jobs REST API (with PAT fetched from Azure Key Vault via Managed Identity):
 >   - Method: `POST`
 >   - URL: `https://<your-host>.cloud.databricks.com/api/2.1/jobs/run-now`
 >   - Header: `Authorization: Bearer <PAT-from-Azure-Key-Vault>`
@@ -48,12 +48,13 @@ From `c:\Moxie\data\` (already generated for you):
 2. In **Author → Pipelines**, create **`pl_metadata_driven_d2c_ingest`** and paste [pl_metadata_driven_d2c_ingest.json](pipelines/pl_metadata_driven_d2c_ingest.json).
 3. Update the final activity for whichever Databricks you're using:
    - **Azure Databricks:** configure `ls_databricks_offerpulse` linked service (Managed Identity or PAT).
-   - **Databricks Free Edition:** swap `Trigger_Databricks_Bronze_Silver` to a **Web Activity** calling `POST /api/2.1/jobs/run-now` (store PAT in Azure Key Vault!).
-4. Click **Validate → Publish All → Debug** (with `runDate = 2026-12-24`).
-5. **Screen-record the Monitor tab!** Show:
+   - **Databricks Free Edition:** supply `databricksJobId` + `keyVaultUrl` parameters so `If_Trigger_Databricks_Job` fetches the PAT via Managed Identity and calls `POST /api/2.1/jobs/run-now`.
+4. **Optional Event-Driven Auto-Trigger:** Add a **Storage events** trigger (`Blob created` on `landing` / `shopify_web/events/` / `.jsonl`) and **Publish All** so every upload automatically fires `pl_metadata_driven_d2c_ingest` (register `Microsoft.EventGrid` on your subscription first if prompted).
+5. Click **Validate → Publish All → Debug** (or upload a `.jsonl` to fire via Event Grid).
+6. **Screen-record the Monitor tab!** Show:
    - `Lookup_Channel_Metadata` outputting the feed list,
    - `ForEach_D2C_Feed` running parallel Snappy Parquet copies into `offerpulse-lakehouse/bronze/<channel>/ingest_date=2026-12-24/`,
-   - `Trigger_Databricks_Bronze_Silver` kicking off Delta Bronze → Silver notebooks!
+   - `If_Trigger_Databricks_Job` (optional) triggering Delta Bronze → Silver notebooks!
 
 ## Step 5 — Clean Up After Recording (Optional)
 Once you finish your recording & screenshots, **Delete Resource Group `rg-offerpulse`** if you don't want ongoing storage/ADF/Azure Databricks charges.

@@ -426,13 +426,15 @@ export function StorefrontLab({ products, offers, busy, onCheckout }: Props) {
               </div>
               {result.cloud_sync?.enabled && (
                 <div className="font-mono text-[10.5px] pt-1 border-t border-charcoal/15 opacity-90">
-                  API Cloud Push → Databricks:{" "}
+                  Auto-Triggered → Databricks:{" "}
                   <strong>{result.cloud_sync.databricks?.status}</strong>
                   {result.cloud_sync.databricks?.job_run_id
-                    ? ` (job run #${result.cloud_sync.databricks.job_run_id})`
+                    ? ` (#${result.cloud_sync.databricks.job_run_id})`
                     : ""}
-                  {" • "}ADLS Gen2:{" "}
+                  {" • "}ADLS/ADF:{" "}
                   <strong>{result.cloud_sync.azure_adls?.status}</strong>
+                  {" • "}Airflow:{" "}
+                  <strong>{result.cloud_sync.airflow?.status}</strong>
                 </div>
               )}
             </div>

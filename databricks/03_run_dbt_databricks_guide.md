@@ -32,15 +32,13 @@ The **exact same `dbt_offerpulse/` SQL models, SCD Type 2 snapshot, and tests** 
      $env:DATABRICKS_CATALOG="offerpulse_dev"
      $env:OFFERPULSE_RAW_SCHEMA="raw"
      ```
-   - Install adapter: `pip install dbt-databricks`
+   - Install adapter: `pip install dbt-databricks` *(Tip: use a separate virtualenv like `.venv-dbx` so `dbt-databricks` and `dbt-duckdb` dependency pins never conflict!)*
 
 5. **Run the exact same dbt build on Databricks**
    ```powershell
    cd dbt_offerpulse
    dbt debug --target databricks
-   dbt snapshot --target databricks
-   dbt run --target databricks
-   dbt test --target databricks
+   dbt build --target databricks   # verified 55/55 PASS on offerpulse_dev!
    ```
 
 > **Security note:** Never commit your Databricks PAT token or expose it inside a public live web app — keep the public demo self-contained on DuckDB/Delta Lake.

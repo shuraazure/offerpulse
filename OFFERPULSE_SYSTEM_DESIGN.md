@@ -1,7 +1,7 @@
 # OfferPulse — Complete Problem Statement & System Architecture Document (v1.3)
 
 > **Tagline:** *Stop optimizing D2C promos for vanity CVR. Optimize for real, post-GST, post-RTO rupee contribution margin.*
-> **Core Stack:** Azure Data Factory (templates) · Databricks (PySpark + Delta Lake) · dbt (dual-target: DuckDB & Databricks SQL) · Apache Airflow · FastAPI · React/Vite/Tailwind · GitHub Actions · Docker/Render
+> **Core Stack:** Azure Data Factory + ADLS Gen2 (deployed & Event-Grid triggered) · Databricks Free Edition (PySpark + Unity Catalog, `55/55 PASS`) · dbt (dual-target: DuckDB & Databricks SQL) · Apache Airflow (`12/12` green runs) · FastAPI · React/Vite/Tailwind · GitHub Actions · Docker/Render
 > **Visual Diagrams (Editable Excalidraw + Retina PNGs):**
 > - **Master Overview:** [PNG](docs/arch/png/OfferPulse_Architecture.png) · [Excalidraw](OfferPulse_Architecture.excalidraw)
 > - **Layer 01 (DLQ vs Policy Flags):** [PNG](docs/arch/png/01_Ingestion_Contract_DLQ.png) · [Excalidraw](docs/arch/01_Ingestion_Contract_DLQ.excalidraw)
@@ -26,9 +26,9 @@
 6. [Layer 03 — Dual-Target dbt, Incremental Merge, SCD2 & Data Quality](#6-layer-03--dual-target-dbt-incremental-merge-scd2--data-quality)
 7. [Layer 04 — Indian D2C Unit Economics (18% GST + Prepaid PG RTO)](#7-layer-04--indian-d2c-unit-economics-18-gst--prepaid-pg-rto)
 8. [Layer 05 — Two-Stage Contextual Bandit & Reward Maturity Gate](#8-layer-05--two-stage-contextual-bandit--reward-maturity-gate)
-9. [Layer 06 — Serving API, 6-Tab UI & Chaos Lab](#9-layer-06--serving-api-6-tab-ui--chaos-lab)
+9. [Layer 06 — Serving API, 5-Tab UI & Chaos Lab](#9-layer-06--serving-api-5-tab-ui--chaos-lab)
 10. [Layer 07 — Airflow DAG, CI/CD & Deployment](#10-layer-07--airflow-dag-cicd--deployment)
-11. [Verified Reconciled Results (Single v1.2 Seed Run)](#11-verified-reconciled-results-single-v12-seed-run)
+11. [Verified Reconciled Results (Single v1.3 Seed Run)](#11-verified-reconciled-results-single-v13-seed-run)
 12. [Failure Modes, Guardrails & Security Considerations](#12-failure-modes-guardrails--security-considerations)
 13. [100× Production Scale-Up Blueprint](#13-100-production-scale-up-blueprint)
 14. [Repository Structure & Cross-Platform Runbook](#14-repository-structure--cross-platform-runbook)
@@ -85,7 +85,7 @@ flowchart LR
 
     subgraph S5["05. Two-Stage Bandit & Live OS"]
         E1["Beta-Binomial × Cond. Normal\nContextual (No Leakage) + Oracle\n10% Holdout Floor"]
-        E2["FastAPI + React 18 UI\n(6 Interactive Tabs)"]
+        E2["FastAPI + React 18 UI\n(5 Interactive Tabs)"]
     end
 
     A1 & A2 & A3 --> B1
@@ -107,11 +107,11 @@ flowchart LR
 
 | DE Layer | Live Public Demo (`\$0`, Single URL) | Repo Cloud / Local Artifacts |
 |---|---|---|
-| **Ingestion** | FastAPI + React `Storefront Lab` + Python simulator | `infra/adf/` parameterized metadata-driven ADF JSON templates *(template-only — avoids Azure spend)* |
+| **Ingestion** | FastAPI + React `Storefront Lab` + Python simulator (`cloud_sync.py` disabled on Render) | `infra/adf/` metadata-driven ADF pipeline deployed & Event-Grid triggered (`adf-offerpulse-2026` + ADLS Gen2 `stofferpulse2026`) |
 | **Lakehouse** | Python **`deltalake` (`delta-rs`)** with native **`DeltaTable.merge()`** (`_delta_log/`) | `databricks/01_bronze_ingest_dlq.py`, `02_silver_sessionize_merge.py`, `databricks.yml` |
-| **SQL Engine** | **DuckDB** embedded OLAP | **Databricks Free Edition** Unity Catalog + Serverless Starter SQL Warehouse |
-| **Transforms & QA** | **`dbt-core` + `dbt-duckdb`** (`dbt build`, **36/36 tests**) | Exact same SQL via **`dbt-databricks`** (`macros/cross_db.sql`) |
-| **Orchestration** | In-app pipeline triggers + `raw.pipeline_runs` | `airflow/dags/offerpulse_e2e_dag.py` (`docker compose --profile airflow up`) |
+| **SQL Engine** | **DuckDB** embedded OLAP | **Databricks Free Edition** Unity Catalog (`offerpulse_dev`) + Serverless Starter SQL Warehouse |
+| **Transforms & QA** | **`dbt-core` + `dbt-duckdb`** (`dbt build`, **36/36 tests**) | Exact same SQL via **`dbt-databricks`** (`macros/cross_db.sql`, **`55/55 PASS`**) |
+| **Orchestration** | In-app pipeline triggers + `raw.pipeline_runs` | `airflow/dags/offerpulse_e2e_dag.py` (`docker compose --profile airflow up`, REST auto-trigger, **`12/12` green runs**) |
 | **Serving & UI** | Single multi-stage Docker (FastAPI + React/Tailwind) | `render.yaml` Blueprint (`plan: free`, `region: singapore`) |
 
 > **Architectural note on DuckDB mirroring:** In the `\$0` container, Silver Delta tables are materialized into DuckDB's `silver.silver_events` (and `raw.*` staging tables) via PyArrow so zero external Delta extensions are needed. At 100× scale, dbt queries Unity Catalog managed Delta tables directly.
@@ -188,7 +188,9 @@ flowchart LR
 | `diff_seconds` / `diff_minutes` / `diff_hours` | epoch subtraction | unix_timestamp subtraction |
 | `approx_quantile(col, q)` | `quantile_cont(col, q)` | `percentile_approx(col, q)` |
 | `last_by_ts(val, ts)` | **`arg_max(val, ts)`** | **`max_by(val, ts)`** |
-| `days_ago_expr(ts, n)` | `(ts - interval 'n days')` | `date_sub(ts, n)` |
+| `days_ago_expr(ts, n)` | `(ts - interval 'n days')` | `(ts - interval n days)` *(preserves `TIMESTAMP`)* |
+| `hours_ago_expr(ts, n)` | `(ts - interval 'n hours')` | `(ts - interval n hours)` |
+| `as_string(expr)` | `cast(expr as varchar)` | `cast(expr as string)` |
 
 ### 6.2 SCD Type 2 Hardening (`dim_offer_scd2` → `stg_offer_scd2_clean`)
 1. **`strategy='check'`** on economic columns (`discount_pct`, `flat_off_inr`, `min_cart_inr`, `free_gift_cogs_inr`, `commission_rate`, `is_active`) with `invalidate_hard_deletes=True` — catches silent edits even if `updated_at` is forgotten (verified in testing!).
@@ -230,7 +232,7 @@ $$\text{Net Margin} = (\text{Net Paid}_{\text{ex-GST}} + \text{Ship Rev}_{\text{
 - **COD RTO:** $-(₹68\text{ fwd} + ₹32\text{ COD} + ₹78\text{ rev} + ₹28\text{ dmg}) = -₹206$
 - **Prepaid RTO:** $-(₹68\text{ fwd} + ₹78\text{ rev} + ₹28\text{ dmg} + \text{non-refundable } 2\%\text{ PG MDR})$
 
-> **India GST 2.0 (Effective Sept 22, 2025) Note:** `dim_product` carries per-SKU `gst_rate` (**`0.05` on `MX-SHMP-200` shampoo under HSN 3305**; **`0.18` on styling creams, gels, conditioners, serums & wax sticks**). The aggregated order-level waterfall uses `/ 1.18` for simplicity across mixed baskets; in production, GST is computed at the **order-line SKU grain** to handle the 5% vs. 18% split and mixed-supply kit rules accurately.
+> **India GST 2.0 (Effective Sept 22, 2025) Note:** `dim_product` carries per-SKU `gst_rate` (**`0.05` on `MX-SHMP-200` & `MX-LVIN-150` under HSN 3305**; **`0.18` on styling creams, gels, serums & wax sticks**). The aggregated order-level waterfall uses `/ 1.18` for simplicity across mixed baskets; in production, GST is computed at the **order-line SKU grain** to handle the 5% vs. 18% split and mixed-supply kit rules accurately.
 
 ---
 
@@ -253,16 +255,16 @@ $$\text{Net Margin} = (\text{Net Paid}_{\text{ex-GST}} + \text{Ship Rev}_{\text{
 
 ---
 
-## 9. Layer 06 — Serving API, 6-Tab UI & Chaos Lab
+## 9. Layer 06 — Serving API, 5-Tab UI & Chaos Lab
 
-- **FastAPI (`offerpulse/api.py`):** `GET` (`/api/health`, `/api/catalog`, `/api/overview`, `/api/timing`, `/api/watchdog`, `/api/lineage`, `/api/stack-artifacts`) + `POST` (`/api/simulate`, `/api/storefront/checkout`, `/api/chaos`, `/api/offers/{offer_id}`, `/api/reset`) + static SPA fallback.
-- **React 18 + Tailwind UI (`frontend/`, 6 Tabs):**
+- **FastAPI (`offerpulse/api.py`):** `GET` (`/api/health`, `/api/catalog`, `/api/overview`, `/api/timing`, `/api/watchdog`, `/api/lineage`, `/api/stack-artifacts`, `/api/cloud-sync/status`, `/api/events/recent`) + `POST` (`/api/simulate`, `/api/storefront/checkout`, `/api/chaos`, `/api/offers/{offer_id}`, `/api/reset`) + static SPA fallback.
+- **React 18 + Tailwind UI (`frontend/`, 5 Clean Live Tabs):**
   - **Elasticity OS:** KPI strip, CVR trap chart, **Contextual (No Leakage) vs. Oracle Upper Bound** router toggle, Segment × Offer heatmap.
-  - **Storefront Lab:** 8 SKUs w/ bespoke SVG packaging, live hover/toggle stopwatch, prepaid/COD, late-RTO & coupon-stack toggles (clearly flags breached orders as *kept in P&L, excluded from bandit!*).
+  - **Storefront Lab:** 8 SKUs w/ bespoke SVG packaging, live hover/toggle stopwatch, prepaid/COD, late-RTO & coupon-stack toggles, optional auto-trigger status readout when cloud env vars are set.
   - **Timing Lab:** `85%` mobile dwell vs `15%` desktop hover split, `p50`/`p90` KPIs, Converted vs Abandoned latency chart, Segment timing fingerprints, Hesitation Buckets, and live browser session log.
   - **Margin & RTO:** Waterfall (with **18% GST Stripped** line!), Day-0 vs Post-RTO chart, late RTO order table.
   - **DLQ & SCD2:** 6-button Chaos Lab, Delta table versions, SCD2 Offer Editor + timeline, **`mart_ops_anomalies` (Policy Breaches)** table, and **`bronze.dlq` (Technical Quarantine)** raw JSON inspector.
-  - **dbt & Stack:** Live DAG lineage parsed from `target/manifest.json`, 36 dbt test cards, and 7-file repo Code Explorer.
+  - *(Note: `DbtLineageHub.tsx` and `/api/lineage` + `/api/stack-artifacts` remain in-repo/API while removed from the public 5-tab navbar for a cleaner internal-OS look.)*
 
 ---
 
@@ -279,7 +281,7 @@ $$\text{Net Margin} = (\text{Net Paid}_{\text{ex-GST}} + \text{Ship Rev}_{\text{
 
 ## 11. Verified Reconciled Results (Single v1.3 Seed Run)
 
-Every table below comes from **one single deterministic seed run (`seed = 42`)** — verified with `ruff` (**0 errors**), `pytest` (**14/14 passed**), Run 1 full `dbt build` (**36/36 passed**), and Run 2 incremental merge `dbt build` (**36/36 passed**).
+Every table below comes from **one single deterministic seed run (`seed = 42`)** — verified with `ruff` (**0 errors**), `pytest` (**16/16 passed**), Run 1 full `dbt build` (**36/36 passed**), Run 2 incremental merge `dbt build` (**36/36 passed**), and **`dbt-databricks` (`55/55 PASS`, `121.59s`)** on Unity Catalog (`offerpulse_dev`).
 
 ### 11.1 Disjoint Mutually-Exclusive Reconciliation
 | Stage | Sessions | Orders | Check |
@@ -318,7 +320,7 @@ Every table below comes from **one single deterministic seed run (`seed = 42`)**
 - **Contextual Policy (In-Session Nudge — Zero Leakage):** `returning → B2G1`, `new_instant → B2G1`, `new_comparing → CREATOR_25`, `new_hesitating → B2G1` *(small-sample variance at `n=881` mature sessions across 4×6 cells)*.
 - **Oracle Benchmark (`segment_truth` Upper Bound):** **`2/4` exact segment matches** · `avg_regret ₹18.10/imp` vs naive CVR `₹135.85/imp` (**`₹117,750` saved / 1k imps** upper bound). `tests/test_bandit.py` verifies `4/4` matches & `₹0` regret at `n=6,000/arm`.
 
-### 11.4 Decision-Latency & Dwell Telemetry (`Timing Lab`)
+### 11.5 Decision-Latency & Dwell Telemetry (`Timing Lab`)
 `1,800` hover-tracked sessions · `540` desktop hover vs `3,150` mobile viewport dwell events (**`85%` mobile**) · `p50` dwell **`16.2s`** (`p90` `52.6s`) · `p50` hover→bag **`23.0s`** · `p50` bag→checkout **`44.0s`** · `p50` hover→order **`78.0s`** (`p90` `210.1s`).
 
 | Segment | `n` | `p50` Dwell | `p50` Hover→Bag | `p50` Hover→Order | Avg Toggles | RTO % |
@@ -358,9 +360,9 @@ Every table below comes from **one single deterministic seed run (`seed = 42`)**
 |---|---|---|
 | Ingestion | FastAPI batch ingest | Kafka / Azure Event Hubs + Databricks Auto Loader |
 | Lakehouse | Local `delta-rs` (`DeltaTable.merge()`) | ADLS Gen2 / S3 + Unity Catalog Managed Delta Tables |
-| SQL Engine | DuckDB (`dbt-duckdb`) | Databricks Serverless SQL / Snowflake (`dbt-databricks`) |
-| Orchestration | Docker Compose Airflow | Managed Airflow (MWAA/Astronomer) / Databricks Workflows |
-| Bandit Serving | Batch Beta-Binomial × Normal refresh | Redis Feature Store + Online LinUCB API (`<20ms` p99) |
+| SQL Engine | DuckDB (`dbt-duckdb`, interactive sandbox) | Databricks SQL Warehouse / ClickHouse (BI) + Redis / Postgres (sub-50ms storefront serving) |
+| Orchestration | Docker Compose Airflow (`LocalExecutor`) | Managed Airflow (MWAA/Astronomer) / Databricks Workflows |
+| Bandit Serving | Batch two-stage Beta-Binomial × Normal (`120h` cohort gate) | Online Feature Store (Redis / Feast) + real-time LinUCB / Two-Stage Thompson API (w/ delayed-RTO imputation) |
 | Browser Telemetry | `POST` array on checkout | Batched `navigator.sendBeacon` + CDN collector + WAF |
 
 ---
@@ -369,19 +371,19 @@ Every table below comes from **one single deterministic seed run (`seed = 42`)**
 
 ```text
 offerpulse/
-├── OFFERPULSE_SYSTEM_DESIGN.md          # Complete v1.2 specification
+├── OFFERPULSE_SYSTEM_DESIGN.md          # Complete v1.3 specification
 ├── OfferPulse_Architecture.excalidraw   # Master icon-rich Excalidraw diagram
 ├── Makefile · Dockerfile · docker-compose.yml · render.yaml · pyproject.toml
 ├── .github/workflows/ci.yml             # ruff + pytest + dbt build + vite build
 ├── docs/arch/                           # 4 deep-dive Excalidraw files + png/ exports (5 retina PNGs)
-├── offerpulse/                          # FastAPI, contracts, Delta MERGE, simulator, 2-stage bandit
+├── offerpulse/                          # FastAPI, contracts, Delta MERGE, simulator, 2-stage bandit, cloud_sync
 ├── dbt_offerpulse/                      # 18 models, 1 check-SCD2 snapshot, 36 tests (dual-target)
 ├── databricks/                          # Asset Bundle + PySpark Delta notebooks + guide
 ├── airflow/dags/offerpulse_e2e_dag.py   # Hourly DAG w/ DLQ spike gate & TaskGroup
-├── infra/adf/                           # Parameterized ADF metadata-driven templates
-├── frontend/                            # React 18 + Vite + Tailwind + Recharts (6 tabs)
-├── scripts/                             # Excalidraw generators, PNG exporter & cached SVG icons
-└── tests/                               # 14 pytest tests (contracts, B2G1 cap, MERGE, dbt, bandit, API)
+├── infra/adf/                           # ADF metadata-driven pipeline + Key Vault/Jobs Web Activity
+├── frontend/                            # React 18 + Vite + Tailwind + Recharts (5 live tabs)
+├── scripts/                             # Excalidraw generators, PNG exporter, trace & cloud-push CLIs
+└── tests/                               # 16 pytest tests (contracts, B2G1 cap, MERGE, dbt, bandit, cloud_sync, API)
 ```
 
 ```bash
@@ -403,13 +405,13 @@ make diagrams     # Regenerate all 5 Excalidraw diagrams
 2. **Isn't routing on `segment_truth` oracle leakage?**
    Yes — and we split them explicitly. The `segment_truth` policy is labeled **Oracle Upper Bound** (simulation benchmark only). The production-deployable **Contextual Policy** routes strictly on observable `context_bucket` (`returning`, `new_instant`, `new_comparing`, `new_hesitating`).
 3. **How do you prevent Day-0 pending COD orders from biasing the hourly bandit?**
-   Through `mart_bandit_training_set`, which enforces a **120h RTO maturity gate** (`rto_status IN ('delivered','rto') OR age >= 120h`) before rewards enter the posterior update.
+   Through `mart_bandit_training_set`, which enforces a **cohort-level `≥120h` maturity gate** (`session_start_ts <= max(session_start_ts) - 120 hours`) so both converters and non-converters from the same mature window enter together with zero selection bias.
 4. **Why a Two-Stage Bandit instead of single Normal-Normal?**
    Margin per impression is `~80%` exact `₹0` and bimodal (`-₹206` vs `+₹300–₹1,200`). Splitting into `Beta-Binomial(CVR) × Normal(Margin | converted)` converges much more stably at low `n`.
 5. **Why `strategy='check'` SCD2 + `1970-01-01` clamp + `session_start_ts` PIT anchor?**
    `strategy='check'` catches promo edits even when `updated_at` isn't bumped; clamping v1 to `1970-01-01` prevents orphan historical backfills; anchoring both sessions and orders to `session_start_ts` guarantees cart-lock consistency across noon promo edits.
 6. **How does `fct_orders_net_margin` stay fast and accurate with late courier RTO updates?**
-   Incremental `merge` keyed on `order_id` with a 7-day rolling lookback **OR** any `order_id` receiving a fresh `rto_updates` event in the last 2 days — plus `-- depends_on: {{ ref('stg_rto_updates') }}` so dbt builds the DAG reliably on incremental runs.
+   Incremental `merge` keyed on `order_id` with a 7-day rolling lookback **OR** any `order_id` receiving a fresh `stg_rto_updates` record based on **processing time** (`ingested_at >= coalesce(max(last_reconciled_at), '1970-01-01') - interval 1 hour`, never event time!) — plus `-- depends_on: {{ ref('stg_rto_updates') }}` so dbt builds the DAG reliably on incremental runs.
 7. **Why did you adjust MRP by `/ 1.18` and add PG fee to prepaid RTO?**
    Indian haircare MRP is 18% GST-inclusive (skipping GST overstates rupee margin by ~15.25%), and Indian payment gateways typically do not refund MDR (`~2%`) on prepaid RTO refunds.
 8. **Why `dbt build` in the app vs. separate Airflow tasks?**
