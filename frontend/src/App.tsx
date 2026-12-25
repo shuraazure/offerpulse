@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ShoppingBag, TrendingDown, ShieldAlert, GitBranch, Timer } from "lucide-react";
+import { Activity, ShoppingBag, TrendingDown, ShieldAlert, Timer } from "lucide-react";
 import { api } from "./api";
-import type { LineageResponse, Offer, OverviewResponse, Product, StackArtifact, TimingResponse, WatchdogResponse } from "./types";
+import type { Offer, OverviewResponse, Product, TimingResponse, WatchdogResponse } from "./types";
 import { ElasticityCommand } from "./components/ElasticityCommand";
 import { StorefrontLab } from "./components/StorefrontLab";
 import { MarginRtoWaterfall } from "./components/MarginRtoWaterfall";
 import { DecisionTiming } from "./components/DecisionTiming";
 import { PipelineDlqWatchdog } from "./components/PipelineDlqWatchdog";
-import { DbtLineageHub } from "./components/DbtLineageHub";
 
-type Tab = "elasticity" | "storefront" | "timing" | "waterfall" | "watchdog" | "lineage";
+type Tab = "elasticity" | "storefront" | "timing" | "waterfall" | "watchdog";
 
 const TABS: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "elasticity", label: "Elasticity OS", icon: Activity },
@@ -17,7 +16,6 @@ const TABS: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "timing", label: "Timing Lab", icon: Timer },
   { id: "waterfall", label: "Margin & RTO", icon: TrendingDown },
   { id: "watchdog", label: "DLQ & SCD2", icon: ShieldAlert },
-  { id: "lineage", label: "dbt & Stack", icon: GitBranch },
 ];
 
 export default function App() {
@@ -27,8 +25,6 @@ export default function App() {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [watchdog, setWatchdog] = useState<WatchdogResponse | null>(null);
   const [timing, setTiming] = useState<TimingResponse | null>(null);
-  const [lineage, setLineage] = useState<LineageResponse | null>(null);
-  const [artifacts, setArtifacts] = useState<StackArtifact[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,21 +36,17 @@ export default function App() {
   };
 
   const refreshAll = useCallback(async () => {
-    const [ov, cat, wd, tm, ln, art] = await Promise.all([
+    const [ov, cat, wd, tm] = await Promise.all([
       api.overview(),
       api.catalog(),
       api.watchdog(),
       api.timing(),
-      api.lineage(),
-      api.stackArtifacts(),
     ]);
     setOverview(ov);
     setProducts(cat.products);
     setOffers(cat.offers);
     setWatchdog(wd);
     setTiming(tm);
-    setLineage(ln);
-    setArtifacts(art.artifacts);
   }, []);
 
   useEffect(() => {
@@ -167,7 +159,7 @@ export default function App() {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1.5 overflow-x-auto py-1">
+          <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -190,14 +182,10 @@ export default function App() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-2 text-[11px] font-mono">
-            <button
-              onClick={() => setTab("lineage")}
-              title="View verified Databricks Free Edition, ADF & Airflow evidence"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-charcoal border border-charcoal text-limepop hover:opacity-90 transition whitespace-nowrap"
-            >
-              <span className="w-2 h-2 rounded-full bg-limepop animate-pulse" />
-              DATABRICKS 55/55 ✓
-            </button>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint border border-sage text-sage whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+              LIVE
+            </span>
           </div>
         </div>
       </header>
@@ -237,9 +225,6 @@ export default function App() {
             onChaos={handleChaos}
             onUpdateOffer={handleUpdateOffer}
           />
-        )}
-        {tab === "lineage" && lineage && (
-          <DbtLineageHub lineage={lineage} artifacts={artifacts} />
         )}
       </main>
 
