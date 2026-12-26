@@ -1,7 +1,8 @@
 # OfferPulse — D2C Discount Elasticity, True Net Margin & Promo Watchdog
 
 > **Stop optimizing promos for vanity CVR. Optimize for real rupee contribution margin.**
-> **Live App:** [offerpulse.onrender.com](https://offerpulse.onrender.com/) · **CI:** [GitHub Actions](https://github.com/shuraazure/offerpulse/actions) · **System Design:** [OFFERPULSE_SYSTEM_DESIGN.md](OFFERPULSE_SYSTEM_DESIGN.md)
+> **Live App:** [offerpulse.onrender.com](https://offerpulse.onrender.com/) · **CI:** [GitHub Actions](https://github.com/shuraazure/offerpulse/actions) · **System Design:** [OFFERPULSE_SYSTEM_DESIGN.md](OFFERPULSE_SYSTEM_DESIGN.md) · **Video Flow Guide:** [OFFERPULSE_VIDEO_GUIDE.md](OFFERPULSE_VIDEO_GUIDE.md)
+> **PDFs:** [Project Achievements & Screenshots (4p)](docs/OfferPulse_Project_Achievements_and_Screenshots.pdf) · [Layer Architecture & dbt Guardrails (6p)](docs/OfferPulse_Layer_Architecture_and_dbt_Guardrails.pdf)
 
 An end-to-end marketing data engineering platform built for Indian D2C haircare unit economics (**flat % off vs ₹200 off vs Free Mini gift vs B2G1 vs Creator 25% code**). Designed around **ADF + Databricks (PySpark + Delta Lake) + dbt (dual-target) + Apache Airflow**, with a live zero-cost interactive **React + FastAPI + DuckDB/Delta** web console where reviewers can shop, trigger chaos events, mutate SCD Type 2 offers, and inspect dbt lineage in real time.
 
@@ -46,6 +47,24 @@ flowchart LR
 ```
 
 ![OfferPulse v1.3 Master Architecture](docs/arch/png/OfferPulse_Architecture.png)
+
+## Live UI Showcase
+
+**Elasticity OS — Executive KPIs & The CVR Trap (`CREATOR_25`: 27.0% CVR / ₹48.9/imp vs. `B2G1`: ₹131.6/imp):**
+
+![Elasticity OS Hero and CVR Trap](docs/screenshots/01_Elasticity_OS_Hero_and_CVR_Trap.png)
+
+**Deployable Contextual Bandit (Zero Leakage, 10% Holdout) & Segment × Offer Margin/Imp Matrix:**
+
+![Contextual Bandit and Margin Matrix](docs/screenshots/02_Contextual_Bandit_and_Margin_Matrix.png)
+
+**Oracle Upper Bound Benchmark (Simulation-Only Ground-Truth Recovery):**
+
+![Oracle Upper Bound Bandit](docs/screenshots/06_Oracle_Upper_Bound_Bandit.png)
+
+| CVR % Matrix | RTO % Matrix | D30 Repeat % Matrix |
+|---|---|---|
+| ![CVR Matrix](docs/screenshots/03_Elasticity_Matrix_CVR.png) | ![RTO Matrix](docs/screenshots/04_Elasticity_Matrix_RTO.png) | ![D30 Repeat Matrix](docs/screenshots/05_Elasticity_Matrix_D30_Repeat.png) |
 
 ## 4 Hard Data-Engineering Problems Solved
 
