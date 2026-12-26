@@ -32,7 +32,7 @@
 12. [Failure Modes, Guardrails & Security Considerations](#12-failure-modes-guardrails--security-considerations)
 13. [100× Production Scale-Up Blueprint](#13-100-production-scale-up-blueprint)
 14. [Repository Structure & Cross-Platform Runbook](#14-repository-structure--cross-platform-runbook)
-15. [Interview Defense Q&A Guide](#15-interview-defense-qa-guide)
+15. [Key Design Decisions & Trade-Offs](#15-key-design-decisions--trade-offs)
 
 ---
 
@@ -398,21 +398,21 @@ make diagrams     # Regenerate all 5 Excalidraw diagrams
 
 ---
 
-## 15. Interview Defense Q&A Guide
+## 15. Key Design Decisions & Trade-Offs
 
-1. **Why not put `>30%` stacked-coupon purchases in `bronze.dlq`?**
-   Because a DLQ is for *technically unprocessable* events. If a customer checked out and paid at 40% off due to a bug, the cash and inventory still moved — dropping it breaks P&L reconciliation. We flag `policy_breach_flag=true`, preserve it in `fct_orders_net_margin`, alert via `mart_ops_anomalies`, and exclude it from bandit training.
-2. **Isn't routing on `segment_truth` oracle leakage?**
-   Yes — and we split them explicitly. The `segment_truth` policy is labeled **Oracle Upper Bound** (simulation benchmark only). The production-deployable **Contextual Policy** routes strictly on observable `context_bucket` (`returning`, `new_instant`, `new_comparing`, `new_hesitating`).
-3. **How do you prevent Day-0 pending COD orders from biasing the hourly bandit?**
-   Through `mart_bandit_training_set`, which enforces a **cohort-level `≥120h` maturity gate** (`session_start_ts <= max(session_start_ts) - 120 hours`) so both converters and non-converters from the same mature window enter together with zero selection bias.
-4. **Why a Two-Stage Bandit instead of single Normal-Normal?**
+1. **Keeping `>30%` stacked-coupon purchases out of `bronze.dlq`:**
+   A DLQ is for *technically unprocessable* events. If a customer checked out and paid at 40% off due to a bug, the cash and inventory still moved — dropping it breaks P&L reconciliation. Flagging `policy_breach_flag=true` keeps the row in `fct_orders_net_margin`, alerts Ops via `mart_ops_anomalies`, and excludes it only from bandit training.
+2. **Separating `segment_truth` (Oracle) from observable routing:**
+   Routing live traffic on a hidden label would be oracle leakage. The `segment_truth` policy is strictly an **Oracle Upper Bound** simulation benchmark; the deployable **Contextual Policy** routes solely on observable `context_bucket` (`returning`, `new_instant`, `new_comparing`, `new_hesitating`).
+3. **Cohort-level `≥120h` maturity gate for delayed COD RTOs:**
+   Pending Day-0 COD orders appear profitable before late RTO webhooks arrive. `mart_bandit_training_set` gates at the **session-cohort level** (`session_start_ts <= max(session_start_ts) - 120 hours`) so both converters and non-converters from the same mature window enter together with zero selection bias.
+4. **Two-stage bandit vs. single Normal-Normal posterior:**
    Margin per impression is `~80%` exact `₹0` and bimodal (`-₹206` vs `+₹300–₹1,200`). Splitting into `Beta-Binomial(CVR) × Normal(Margin | converted)` converges much more stably at low `n`.
-5. **Why `strategy='check'` SCD2 + `1970-01-01` clamp + `session_start_ts` PIT anchor?**
-   `strategy='check'` catches promo edits even when `updated_at` isn't bumped; clamping v1 to `1970-01-01` prevents orphan historical backfills; anchoring both sessions and orders to `session_start_ts` guarantees cart-lock consistency across noon promo edits.
-6. **How does `fct_orders_net_margin` stay fast and accurate with late courier RTO updates?**
-   Incremental `merge` keyed on `order_id` with a 7-day rolling lookback **OR** any `order_id` receiving a fresh `stg_rto_updates` record based on **processing time** (`ingested_at >= coalesce(max(last_reconciled_at), '1970-01-01') - interval 1 hour`, never event time!) — plus `-- depends_on: {{ ref('stg_rto_updates') }}` so dbt builds the DAG reliably on incremental runs.
-7. **Why did you adjust MRP by `/ 1.18` and add PG fee to prepaid RTO?**
+5. **`strategy='check'` SCD2 + `1970-01-01` clamp + `session_start_ts` PIT anchor:**
+   `strategy='check'` catches promo edits even when `updated_at` isn't bumped; clamping `v1` to `1970-01-01` prevents orphan historical backfills; anchoring both sessions and orders to `session_start_ts` guarantees cart-lock consistency across noon promo edits.
+6. **Incremental `MERGE` watermarked on processing time (`ingested_at`):**
+   `fct_orders_net_margin` merges on `order_id` with a 7-day rolling lookback **OR** any `order_id` receiving a fresh `stg_rto_updates` record based on **processing time** (`ingested_at >= coalesce(max(last_reconciled_at), '1970-01-01') - interval 1 hour`, never event time!) — plus `-- depends_on: {{ ref('stg_rto_updates') }}` so dbt builds the DAG reliably on incremental runs.
+7. **Indian D2C GST stripping & non-refundable prepaid PG fee:**
    Indian haircare MRP is 18% GST-inclusive (skipping GST overstates rupee margin by ~15.25%), and Indian payment gateways typically do not refund MDR (`~2%`) on prepaid RTO refunds.
-8. **Why `dbt build` in the app vs. separate Airflow tasks?**
+8. **`dbt build` in the app vs. split tasks in Airflow:**
    Single-shot atomicity for interactive UI clicks vs. granular retries and task-level SLA alerting inside scheduled Airflow orchestration.

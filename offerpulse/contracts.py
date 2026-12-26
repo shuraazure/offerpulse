@@ -1,6 +1,6 @@
 """Pydantic v2 schema contracts separating Technical Quarantine (DLQ) from Policy Anomalies.
 
-Design rule (Staff DE boundary):
+Design boundary:
 - **Technical DLQ (`bronze.dlq`)** is ONLY for structurally unprocessable or non-human events:
   schema drift, missing keys, invalid amounts, corrupt timestamps, bot-speed (<50ms) dwell.
 - **Real financial transactions (`purchase`)** that violate a business policy (e.g., >30%

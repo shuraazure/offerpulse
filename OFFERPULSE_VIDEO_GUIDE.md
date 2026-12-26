@@ -1,6 +1,6 @@
 # OfferPulse Engineering Deep Dive & Video Walkthrough Guide
 
-> **Transparency & Non-Affiliation Notice:** OfferPulse is an independent portfolio project I built for my **Moxie Beauty Data Engineer** application (application deadline: **27 December 2026**). It is **not affiliated with Moxie Beauty**. Every clickstream session, cart, order, and courier webhook runs on a deterministic synthetic D2C generator (seed `42`) modeled around Indian textured-haircare unit economics, SKU price points, GST slabs, and COD return-to-origin (RTO) logistics.
+> **Transparency & Non-Affiliation Notice:** OfferPulse is an independent project (**not affiliated with Moxie Beauty**). Every clickstream session, cart, order, and courier webhook runs on a deterministic synthetic D2C generator (seed `42`) modeled around Indian textured-haircare unit economics, SKU price points, GST slabs, and COD return-to-origin (RTO) logistics.
 
 ---
 
@@ -168,7 +168,7 @@ Looking at the UI right before final v1.3 wrap-up, the top of the screen had a n
 
 In commits `e7f6d64` and `75edcc6`, I removed the top synthetic banner and proof strip (moving the honest synthetic/non-affiliation disclosure cleanly into the footer of `frontend/src/App.tsx`, `239` lines), removed the 6th `dbt & Stack` tab from the navigation bar while keeping `/api/lineage` and `/api/stack-artifacts` alive for inspection, and added `.no-scrollbar` in `frontend/src/index.css` (`49` lines) so narrow viewports scroll cleanly without ugly scrollbars. That left five crisp internal-OS tabs: `Elasticity OS`, `Storefront Lab`, `Timing Lab`, `Margin & RTO`, and `DLQ & SCD2`.
 
-And why keep the dual-engine design (`delta-rs` + DuckDB alongside Databricks + ADF + Airflow)? Because a hiring manager clicking `https://offerpulse.onrender.com/` should be able to place a live order, trigger a 64-hour late COD RTO, inject a coupon-stack exploit, or mutate an SCD2 offer in real time with zero cloud cold-start latency—while the exact same contracts, `MERGE INTO` logic, and `dbt_offerpulse` SQL run unmodified on Databricks Unity Catalog (`offerpulse_dev`), Azure Data Factory, and Apache Airflow.
+And why keep the dual-engine design (`delta-rs` + DuckDB alongside Databricks + ADF + Airflow)? Because anyone clicking `https://offerpulse.onrender.com/` should be able to place a live order, trigger a 64-hour late COD RTO, inject a coupon-stack exploit, or mutate an SCD2 offer in real time with zero cloud cold-start latency—while the exact same contracts, `MERGE INTO` logic, and `dbt_offerpulse` SQL run unmodified on Databricks Unity Catalog (`offerpulse_dev`), Azure Data Factory, and Apache Airflow.
 
 ### Evolution 8: Verified Seed `42` Baseline Metrics (Single Reconciled Run)
 

@@ -2,7 +2,7 @@
 
 This guide walks you through **actually deploying `OfferPulse`'s metadata-driven ADF pipeline on Azure** so you can run it live and record the execution in Azure Data Factory Studio.
 
-> **Important Gotcha (saves ~30 min!):**
+> **Azure Databricks vs. Databricks Free Edition:**
 > - **If you use Azure Databricks** (inside your Azure subscription / \$200 free trial): ADF's native `DatabricksNotebook` activity works directly with `ls_databricks_offerpulse.json`.
 > - **If you use Databricks Free Edition (`login.databricks.com`, serverless):** ADF's native `AzureDatabricks` linked service won't connect because Free Edition isn't hosted inside Azure. Instead, our pipeline's `If_Trigger_Databricks_Job` uses an **ADF `Web` Activity** calling Databricks Jobs REST API (with PAT fetched from Azure Key Vault via Managed Identity):
 >   - Method: `POST`
